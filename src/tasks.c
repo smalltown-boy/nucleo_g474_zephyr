@@ -1,42 +1,80 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/zbus/zbus.h>
 #include "tasks.h"
 
 // Для создания новой задачи
-#define SIMPLY_TASK_STACK_SIZE 	2048						// Размер стека указывается в байтах
-#define SIMPLY_TASK_PRIORITY	7							// Номер приоритета
+#define COMMONS_TASK_STACK_SIZE 	2048																		// Размер стека указывается в байтах
+#define COMMONS_TASK_PRIORITY		7																			// Номер приоритета
 
-LOG_MODULE_REGISTER(main_app, LOG_LEVEL_INF);				// Регистрируем модуль логирования
-K_SEM_DEFINE(button_sem, 0, 1);								// Объявляем бинарный семафор. Начальное значение - 0, максимальное - 1
+LOG_MODULE_REGISTER(main_app, LOG_LEVEL_INF);																	// Регистрируем модуль логирования
 
-static const struct gpio_dt_spec button = GPIO_DT_SPEC_GET(DT_ALIAS(sw0), gpios);			// Кнопка уже описана в оверлее изначально
+static const struct gpio_dt_spec button = GPIO_DT_SPEC_GET(DT_ALIAS(sw0), gpios);								// Кнопка уже описана в оверлее изначально
 static struct gpio_callback button_cb_data;
 
-void button_pressed(const struct device *dev, struct gpio_callback *cb, uint32_t pins)		// Обработчик прерывания
+ZBUS_CHAN_DEFINE(button_chan, struct button_msg, NULL, NULL, ZBUS_OBSERVERS_EMPTY, ZBUS_MSG_INIT(0));			// Создаём канал zbus
+
+ZBUS_SUBSCRIBER_DEFINE(sub_task_1, 4);																			// Определение наблюдателей (подписчиков)
+ZBUS_SUBSCRIBER_DEFINE(sub_task_2, 4);
+
+ZBUS_CHAN_ADD_OBS(button_chan, sub_task_1, 1);																	// Добавление наблюдателей к каналу
+ZBUS_CHAN_ADD_OBS(button_chan, sub_task_2, 1);
+
+void button_pressed(const struct device *dev, struct gpio_callback *cb, uint32_t pins)							// Обработчик прерывания кнопки
 {
-    // Отдаем семафор. Это разблокирует задачу просто и безопасно прямо из ISR
-    k_sem_give(&button_sem);
+	struct button_msg msg = { .pressed = true };
+
+	int ret = zbus_chan_pub(&button_chan, &msg, K_NO_WAIT);
+
+	/*
+		Отправляем публикацию с параметром K_NO_WAIT.
+
+		Механизм отправки использует мьютексы, поэтому чтобы всё 
+		было возвращено корректно, отправляем без задержки.
+	*/
+
+    if (ret != 0) {
+		LOG_INF("[z_bus] transfer error.");
+    }
 }
 
-void simply_task(void *p1, void *p2, void *p3)
+void task_1(void *p1, void *p2, void *p3)
 {
-	// Если аргументы не используются, используем макрос ARG_UNUSED
     ARG_UNUSED(p1); 
 	ARG_UNUSED(p2); 
 	ARG_UNUSED(p3);
 
-	LOG_INF("[simply_task] has been started.");
+	LOG_INF("[task_1] has been started.");
+
+	const struct zbus_channel *chan;
+    struct button_msg msg;
 
     while (1) {
-		int err = k_sem_take(&button_sem, K_FOREVER);
-
-		if (err == 0) {
-            // Семафор успешно взят (кнопка зажата)
-            LOG_INF("[simply_task] Received signal from ISR! Button was pressed.");
+		if (zbus_sub_wait(&sub_task_1, &chan, K_FOREVER) == 0) {
+            // Чтение сообщения из канала
+            zbus_chan_read(chan, &msg, K_NO_WAIT);
+            LOG_INF("[task_1] Button pressed: %d", msg.pressed);
         }
-		// Тут была задержка, но теперь она не нужна, т.к. процесс ожидания
-		// семафора ничего не потребляет, и задача вновь перейдёт в режим
-		// ожидания после вывода лога
+    }
+}
+
+void task_2(void *p1, void *p2, void *p3)
+{
+    ARG_UNUSED(p1); 
+	ARG_UNUSED(p2); 
+	ARG_UNUSED(p3);
+
+	LOG_INF("[task_2] has been started.");
+
+	const struct zbus_channel *chan;
+    struct button_msg msg;
+
+    while (1) {
+		if (zbus_sub_wait(&sub_task_2, &chan, K_FOREVER) == 0) {
+            // Чтение сообщения из канала
+            zbus_chan_read(chan, &msg, K_NO_WAIT);
+            LOG_INF("[task_2] Button pressed: %d", msg.pressed);
+        }
     }
 }
 
@@ -76,12 +114,22 @@ int system_init()
 // Объявляем задачу с обозначенным ранее стеком и приоритетом
 // Обратите внимание, что это СТАТИЧЕСКИЙ способ инициалиции, т.е.
 // ДО компиляции
-K_THREAD_DEFINE(my_task_id, 
-				SIMPLY_TASK_STACK_SIZE, 
-				simply_task, 
+K_THREAD_DEFINE(task_id_1, 
+				COMMONS_TASK_STACK_SIZE, 
+				task_1, 
 				NULL, 
 				NULL, 
 				NULL, 
-				SIMPLY_TASK_PRIORITY, 
+				COMMONS_TASK_PRIORITY, 
+				0, 
+				100);
+
+K_THREAD_DEFINE(task_id_2, 
+				COMMONS_TASK_STACK_SIZE, 
+				task_2, 
+				NULL, 
+				NULL, 
+				NULL, 
+				COMMONS_TASK_PRIORITY, 
 				0, 
 				100);
