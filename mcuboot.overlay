@@ -10,24 +10,8 @@
             status = "disabled";
         };
     };
-
-    fstab {
-        compatible = "zephyr,fstab";
-        lfs1: lfs1 {
-            compatible = "zephyr,fstab,littlefs";
-            mount-point = "/lfs";
-            partition = <&lfs_partition>;
-            automount;
-            read-size = <16>;
-            prog-size = <16>;
-            cache-size = <64>;
-            lookahead-size = <32>;
-            block-cycles = <512>;
-        };
-    };
 };
 
-/* Внутренняя флеш-память STM32G474 (512 КБ) */
 &flash0 {
     /delete-node/ partitions;
 
@@ -83,39 +67,19 @@
             #address-cells = <1>;
             #size-cells = <1>;
 
-            /* Резервный слот MCUboot (440 КБ — равен slot0) */
             slot1_partition: partition@0 {
                 label = "image-1";
                 reg = <0x00000000 0x0006E000>;
             };
 
-            /* Раздел временного обмена для MCUboot: 64 КБ (равен 64К блоку W25Q32) */
             scratch_partition: partition@6E000 {
                 label = "image-scratch";
                 reg = <0x0006E000 0x00010000>;
-            };
-
-            /* Остаток внешней флеш (3592 КБ) под LittleFS */
-            lfs_partition: partition@7E000 {
-                label = "ext_storage";
-                reg = <0x0007E000 0x00382000>;
             };
         };
     };
 };
 
 &spi3 {
-    status = "okay";
-    pinctrl-0 = <&spi3_sck_pb3 &spi3_miso_pb4 &spi3_mosi_pb5>;
-    pinctrl-names = "default";
-    cs-gpios = <&gpioa 10 GPIO_ACTIVE_LOW>;
-
-    w5500: w5500@0 {
-        compatible = "wiznet,w5500";
-        reg = <0>;
-        spi-max-frequency = <16000000>;
-        int-gpios = <&gpioc 5 GPIO_ACTIVE_LOW>;
-        reset-gpios = <&gpioc 4 GPIO_ACTIVE_LOW>;
-        local-mac-address = [00 08 dc 47 40 01];
-    };
+    status = "disabled";
 };

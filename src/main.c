@@ -6,8 +6,6 @@
 #include <string.h>
 #include <zephyr/dfu/mcuboot.h>
 
-#define CONFIG_FILE "/lfs/config.json"
-
 void check_physical_flash(void)
 {
     /* Берём устройство по метке w25q_flash из app.overlay */
@@ -54,8 +52,7 @@ void check_physical_flash(void)
         printk("LittleFS (/lfs): всего %llu КБ, свободно %llu КБ\n",
                total_lfs / 1024,
                free_lfs / 1024);
-    }
-    
+    }  
 }
 
 int main(void)
@@ -65,9 +62,9 @@ int main(void)
     /* Небольшая пауза, чтобы терминал успел принять вывод при старте */
     k_sleep(K_MSEC(500));
 
-    printk("\n--- Проверка памяти W25Qxx ---\n");
-    check_physical_flash();
-    printk("------------------------------\n");
+    //printk("\n--- Проверка памяти W25Qxx ---\n");
+    //check_physical_flash();
+    //printk("------------------------------\n");
 
     if (!boot_is_img_confirmed()) {
         int rc = boot_write_img_confirmed();

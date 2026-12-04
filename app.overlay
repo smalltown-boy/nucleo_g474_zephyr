@@ -27,7 +27,6 @@
     };
 };
 
-/* Внутренняя флеш-память STM32G474 (512 КБ) */
 &flash0 {
     /delete-node/ partitions;
 
@@ -83,19 +82,16 @@
             #address-cells = <1>;
             #size-cells = <1>;
 
-            /* Резервный слот MCUboot (440 КБ — равен slot0) */
             slot1_partition: partition@0 {
                 label = "image-1";
                 reg = <0x00000000 0x0006E000>;
             };
 
-            /* Раздел временного обмена для MCUboot: 64 КБ */
             scratch_partition: partition@6E000 {
                 label = "image-scratch";
                 reg = <0x0006E000 0x00010000>;
             };
 
-            /* Остаток внешней флеш (3592 КБ) под LittleFS */
             lfs_partition: partition@7E000 {
                 label = "ext_storage";
                 reg = <0x0007E000 0x00382000>;
