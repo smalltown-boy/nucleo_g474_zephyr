@@ -27,10 +27,11 @@ ZBUS_CHAN_ADD_OBS(button_chan, sub_task_2, 1);
 static int my_custom_banner(void)
 {
     printk("\n");
-    printk("    _   _   _   _   _  \n");
-    printk("   / \\ / \\ / \\ / \\ / \\ \n");
-    printk("  ( Z | e | p | h | y | r )\n");
-    printk("   \\_/ \\_/ \\_/ \\_/ \\_/ \n");
+    printk("  #####  #####  #####  #   #  #   #  #####  \n");
+    printk("     #   #      #   #  #   #  #   #  #   #  \n");
+    printk("    #    ####   #####  #####  #####  #####  \n");
+    printk("   #     #      #      #   #      #  #  #   \n");
+    printk("  #####  #####  #      #   #  #####  #   #  \n");
     printk("\n*** Добро пожаловать в систему! ***\n");
     return 0;
 }
@@ -83,7 +84,7 @@ void task_2(void *p1, void *p2, void *p3)
 {
     ARG_UNUSED(p1); 
 	ARG_UNUSED(p2); 
-	ARG_UNUSED(p3);
+	ARG_UNUSED(p3); 
 
 	LOG_INF("[task_2] has been started.");
 

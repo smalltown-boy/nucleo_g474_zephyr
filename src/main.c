@@ -69,9 +69,9 @@ int main(void)
     if (!boot_is_img_confirmed()) {
         int rc = boot_write_img_confirmed();
         if (rc == 0) {
-            printk("Firmware image confirmed!");
+            printk("Firmware image confirmed!\r\n");
         } else {
-            printk("Failed to confirm image: %d", rc);
+            printk("Failed to confirm image: %d \r\n", rc);
         }
     }
 
