@@ -1,6 +1,10 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/zbus/zbus.h>
+
+#include <zephyr/init.h>
+#include <zephyr/kernel.h>
+
 #include "tasks.h"
 
 // Для создания новой задачи
@@ -19,6 +23,19 @@ ZBUS_SUBSCRIBER_DEFINE(sub_task_2, 4);
 
 ZBUS_CHAN_ADD_OBS(button_chan, sub_task_1, 1);																	// Добавление наблюдателей к каналу
 ZBUS_CHAN_ADD_OBS(button_chan, sub_task_2, 1);
+
+static int my_custom_banner(void)
+{
+    printk("\n");
+    printk("    _   _   _   _   _  \n");
+    printk("   / \\ / \\ / \\ / \\ / \\ \n");
+    printk("  ( Z | e | p | h | y | r )\n");
+    printk("   \\_/ \\_/ \\_/ \\_/ \\_/ \n");
+    printk("\n*** Добро пожаловать в систему! ***\n");
+    return 0;
+}
+
+SYS_INIT(my_custom_banner, APPLICATION, 0);
 
 void button_pressed(const struct device *dev, struct gpio_callback *cb, uint32_t pins)							// Обработчик прерывания кнопки
 {
@@ -51,7 +68,11 @@ void task_1(void *p1, void *p2, void *p3)
 
     while (1) {
 		if (zbus_sub_wait(&sub_task_1, &chan, K_FOREVER) == 0) {
-            // Чтение сообщения из канала
+            /*
+				Ожидание поступления сообщения происходит с параметром K_FOREVER.
+				Задача находится в бесконечном ожидании, из-за чего её ресурсы не 
+				тратятся. 
+			*/
             zbus_chan_read(chan, &msg, K_NO_WAIT);
             LOG_INF("[task_1] Button pressed: %d", msg.pressed);
         }
