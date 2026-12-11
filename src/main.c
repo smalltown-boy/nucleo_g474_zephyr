@@ -62,10 +62,6 @@ int main(void)
     /* Небольшая пауза, чтобы терминал успел принять вывод при старте */
     k_sleep(K_MSEC(500));
 
-    //printk("\n--- Проверка памяти W25Qxx ---\n");
-    //check_physical_flash();
-    //printk("------------------------------\n");
-
     if (!boot_is_img_confirmed()) {
         int rc = boot_write_img_confirmed();
         if (rc == 0) {
